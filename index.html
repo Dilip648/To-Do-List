@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>To Do List</title>
+    <style>
+        :root{
+            --bg:#ffffff;
+            --accent:#4f46e5;
+            --muted:#6b7280;
+            --nav-height:64px;
+        }
+        *{box-sizing:border-box}
+        body{margin:0;font-family:Segoe UI, Roboto, Arial, sans-serif;background:var(--bg);color:#111}
+
+        /* Navbar */
+        .navbar{
+            height:var(--nav-height);
+            display:flex;
+            align-items:center;
+            justify-content:space-between;
+            padding:0 16px;
+            gap:12px;
+            border-bottom:1px solid #e6e6f0;
+            background:linear-gradient(180deg,#fff, #fbfbff);
+            position:sticky;
+            top:0;
+            z-index:1000;
+        }
+        .brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:inherit}
+        .brand .logo{width:80px;height:50px;flex:0 0 40px}
+        .title{font-weight:600;font-size:1.05rem}
+
+        .nav-right{display:flex;align-items:center;gap:8px}
+        .nav-link{color:var(--muted);text-decoration:none;padding:8px 10px;border-radius:6px}
+        .nav-link:hover{background:#f3f4ff;color:var(--accent)}
+
+        .btn{appearance:none;border:0;padding:8px 12px;border-radius:8px;font-weight:600;cursor:pointer}
+        .btn.reset{background:transparent;color:var(--accent);border:1px solid rgba(79,70,229,0.12)}
+        .btn.reset:hover{background:rgba(79,70,229,0.06)}
+
+        /* Responsive: collapse spacing on narrow screens */
+        @media (max-width:520px){
+            .title{display:none}
+            .nav-link{display:none}
+        }
+
+        /* Small page content to demo Home behaviour */
+        .container{max-width:900px;margin:24px auto;padding:0 16px}
+        .hero{padding:40px;border:1px dashed #eee;border-radius:8px;color:var(--muted)}
+    /* Footer */
+    .footer{border-top:1px solid #eef2ff;background:linear-gradient(180deg, #fff, #fbfbff);padding:14px 0;margin-top:28px}
+    .footer small{color:var(--muted);font-size:0.9rem}
+    .footer a{color:var(--accent);text-decoration:none;margin:0 6px}
+    .footer a:hover{text-decoration:underline}
+    /* Controls and table */
+    .controls{display:flex;gap:8px;align-items:center;margin:18px 0}
+    .controls .btn.add{background:var(--accent);color:white;border-radius:8px;padding:8px 14px}
+    .controls .btn.reset-local{background:transparent;color:var(--accent);border:1px solid rgba(79,70,229,0.12);padding:8px 12px}
+
+    table{width:100%;border-collapse:collapse;margin-top:8px}
+    th,td{padding:10px 12px;border:1px solid #eef2ff;text-align:left}
+    th{background:#fbfbff;color:var(--muted);font-weight:600}
+    td.actions{text-align:center}
+    .small-btn{padding:6px 8px;border-radius:6px;border:0;cursor:pointer;font-weight:600}
+    .small-btn.delete{background:#fee2e2;color:#b91c1c}
+    .small-btn.action-reset{background:#fff7ed;color:#c2410c;border:1px solid #ffe4c4}
+    </style>
+</head>
+<body>
+    <nav class="navbar" role="navigation" aria-label="Main navigation">
+        <div class="nav-left">
+            <a href="#top" class="brand" id="brandLink">
+                <!-- External logo image (replace assets/logo.svg with your own image file) -->
+                <img src="1 stop logo.png" alt="To Do List logo" class="logo">
+                <span class="title">To Do List</span>
+            </a>
+        </div>
+
+        <div class="nav-right" role="menu">
+            <a href="#top" class="nav-link" id="homeLink">Home</a>
+            <button class="btn reset" id="resetBtn" title="Clear saved data and reload">Reset</button>
+        </div>
+    </nav>
+
+    <main id="top" class="container">
+        <section class="hero">
+            <h2>Welcome</h2>
+            <p>This page gives u to list your tasks to be done helps u to remaind the tasks that are need to be done</p>
+            <p>you can also ereas your tasks that are done,if all are done you can replace it with the help of reset button.</p>
+        </section>
+        <!-- Controls for task management -->
+        <div class="controls" aria-label="Task controls">
+            <button id="addBtn" class="btn add">Add</button>
+            <button id="resetTasksBtn" class="btn reset-local">Reset</button>
+        </div>
+
+        <!-- Tasks table -->
+        <section aria-label="Tasks">
+            <table id="tasksTable">
+                <thead>
+                    <tr>
+                        <th style="width:6%">S.no</th>
+                        <th>Task Description</th>
+                        <th style="width:18%">Date</th>
+                        <th style="width:14%">Action</th>
+                    </tr>
+                </thead>
+                <tbody id="tasksBody">
+                    <!-- Rows will be inserted here -->
+                </tbody>
+            </table>
+        </section>
+    </main>
+
+    <script>
+        // Home links: smooth-scroll to top
+        document.querySelectorAll('#homeLink, #brandLink').forEach(el => {
+            el.addEventListener('click', function(e){
+                e.preventDefault();
+                window.scrollTo({top:0,behavior:'smooth'});
+            });
+        });
+
+        // Reset button: clear localStorage and reload
+        const resetBtn = document.getElementById('resetBtn');
+        resetBtn.addEventListener('click', function(){
+            const ok = confirm('Reset will clear saved data (localStorage) and reload the page. Continue?');
+            if(!ok) return;
+            try{
+                localStorage.clear();
+            }catch(e){
+                // ignore
+            }
+            // reload without cache
+            location.reload(true);
+        });
+
+        // --- Tasks: simple client-side implementation ---
+        const TASKS_KEY = 'todoTasks';
+        let tasks = [];
+
+        function loadTasks(){
+            try{
+                const raw = localStorage.getItem(TASKS_KEY);
+                tasks = raw ? JSON.parse(raw) : [];
+            }catch(e){ tasks = []; }
+        }
+
+        function saveTasks(){
+            try{ localStorage.setItem(TASKS_KEY, JSON.stringify(tasks)); }catch(e){}
+        }
+
+        function renderTasks(){
+            const body = document.getElementById('tasksBody');
+            body.innerHTML = '';
+            tasks.forEach((t,i) => {
+                const tr = document.createElement('tr');
+                const sno = document.createElement('td'); sno.textContent = i+1;
+                const desc = document.createElement('td'); desc.textContent = t.description;
+                const date = document.createElement('td'); date.textContent = t.date || '';
+                const act = document.createElement('td'); act.className = 'actions';
+
+                const del = document.createElement('button');
+                del.className = 'small-btn delete';
+                del.textContent = 'Delete';
+                del.addEventListener('click', ()=>{ if(confirm('Delete this task?')){ tasks.splice(i,1); saveTasks(); renderTasks(); } });
+
+                act.appendChild(del);
+                tr.appendChild(sno); tr.appendChild(desc); tr.appendChild(date); tr.appendChild(act);
+                body.appendChild(tr);
+            });
+        }
+
+        function addTask(description, date){
+            tasks.push({description, date});
+            saveTasks();
+            renderTasks();
+        }
+
+        // wire up controls
+        document.getElementById('addBtn').addEventListener('click', ()=>{
+            const desc = prompt('Task description:');
+            if(!desc) return alert('Task description required.');
+            let date = prompt('Date (YYYY-MM-DD) — leave empty for today:');
+            if(!date){
+                const d = new Date();
+                date = d.toISOString().slice(0,10);
+            }
+            addTask(desc.trim(), date.trim());
+        });
+
+        document.getElementById('resetTasksBtn').addEventListener('click', ()=>{
+            if(!confirm('Clear all tasks? This cannot be undone.')) return;
+            tasks = [];
+            saveTasks();
+            renderTasks();
+        });
+
+        // initialize
+        loadTasks();
+        renderTasks();
+    </script>
+    
+    <footer class="footer">
+        <div class="container">
+            <small>
+                &copy; 2025 To Do List. All rights reserved. 
+                <a href="#" aria-label="About">About</a>
+                &middot; 
+                <a href="#" aria-label="Privacy">Privacy</a>
+            </small>
+        </div>
+    </footer>
+</body>
+</html>  
